@@ -304,20 +304,48 @@ GÜVENLİK KURALI (ÇOK ÖNEMLİ):
     }
 
 
+def should_run_now(state: Dict[str, Any], force: bool = False) -> bool:
+    """
+    Turkiye saati (UTC+3) zamanlama kurali:
+    - 10:00 - 00:59 TR arasi: her saat calisir.
+    - 01:00 - 09:59 TR arasi (gece penceresi): gece boyunca sadece 1 kez (05:xx TR civari) calisir.
+    """
+    if force:
+        return True
+    tr_tz = timezone(timedelta(hours=3))
+    now_tr = datetime.now(tr_tz)
+    hour = now_tr.hour
+    if 1 <= hour < 10:
+        if hour != 5:
+            log(f"Gece penceresi ({now_tr.strftime('%H:%M')} TR): 01:00-10:00 arasi sadece 05:xx TR'de 1 kez calisir, atlandi.")
+            return False
+        today_str = now_tr.strftime("%Y-%m-%d")
+        if state.get("last_night_run_date") == today_str:
+            log("Gece penceresi calismasi bugun zaten yapildi, atlandi.")
+            return False
+        state["last_night_run_date"] = today_str
+        save_state(state)
+    return True
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Cloud YouTube Auto Comment Responder (Gemini API)")
     parser.add_argument("--dry-run", action="store_true", help="YouTube'a yanıt göndermeden sadece test et.")
+    parser.add_argument("--force", action="store_true", help="Gece 01:00-10:00 TR kısıtını yoksayıp hemen çalıştır.")
     parser.add_argument("--max-replies", type=int, default=5, help="Tek çalışmada en fazla kaç yanıt verilsin.")
     parser.add_argument("--lookback-hours", type=int, default=48, help="Son kaç saat içindeki yorumlar kontrol edilsin.")
     parser.add_argument("--max-fetch", type=int, default=25, help="YouTube'dan çekilecek son yorum sayısı.")
     args = parser.parse_args()
+
+    state = load_state()
+    if not should_run_now(state, force=(args.force or args.dry_run)):
+        return 0
 
     if not os.environ.get("GEMINI_API_KEY", "").strip():
         log("HATA: GEMINI_API_KEY ortam değişkeni (GitHub Secret) tanımlı değil!")
         return 1
 
     rules_text = load_rules()
-    state = load_state()
     yt_data = get_youtube_service()
     gemini_client = genai.Client()
 
