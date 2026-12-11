@@ -1,19 +1,25 @@
 name: YouTube Auto Comment Bot
 
 on:
-  schedule:
-    # Her saat 15. dakikada calisir (gece 01:00-10:00 TR tek calisma kurali bot.py icinde uygulanir)
-    - cron: '15 * * * *'
+  # Harici zamanlayici (cron-job.org) her saat workflow_dispatch ile tetikler
   workflow_dispatch:
     inputs:
       dry_run:
         description: 'Sadece test et (YouTube a yorum yazma)'
         required: false
-        default: 'true'
+        default: 'false'
         type: choice
         options:
-          - 'true'
           - 'false'
+          - 'true'
+      force:
+        description: 'Gece 01:00-10:00 TR kuralini yoksay (zorla calistir)'
+        required: false
+        default: 'false'
+        type: choice
+        options:
+          - 'false'
+          - 'true'
 
 permissions:
   contents: write
@@ -47,7 +53,7 @@ jobs:
         run: |
           if [ "${{ github.event.inputs.dry_run }}" = "true" ]; then
             python bot.py --dry-run --force
-          elif [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+          elif [ "${{ github.event.inputs.force }}" = "true" ]; then
             python bot.py --force
           else
             python bot.py
