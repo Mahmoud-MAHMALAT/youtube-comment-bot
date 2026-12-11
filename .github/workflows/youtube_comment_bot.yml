@@ -1,0 +1,65 @@
+name: YouTube Auto Comment Bot
+
+on:
+  schedule:
+    # Turkiye saati (UTC+3):
+    # - Gece 01:00 - 10:00 arasi 1 kez: 05:00 TR (02:00 UTC)
+    # - 10:00 - 00:00 arasi saatte 1 kez: 07:00 - 21:00 UTC
+    - cron: '0 2,7-21 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Sadece test et (YouTube a yorum yazma)'
+        required: false
+        default: 'true'
+        type: choice
+        options:
+          - 'true'
+          - 'false'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: youtube-comment-bot
+  cancel-in-progress: false
+
+jobs:
+  run-bot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run YouTube Comment Bot
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          YOUTUBE_TOKEN_JSON: ${{ secrets.YOUTUBE_TOKEN_JSON }}
+          GEMINI_MODEL: 'gemini-3.5-flash-lite'
+        run: |
+          if [ "${{ github.event.inputs.dry_run }}" = "true" ]; then
+            python bot.py --dry-run
+          else
+            python bot.py
+          fi
+
+      - name: Save updated state & pending review
+        if: github.event.inputs.dry_run != 'true'
+        run: |
+          git config user.name "youtube-comment-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add state/ pending_review.md 2>/dev/null || true
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: update replied comments state"
+            git push
+          fi
