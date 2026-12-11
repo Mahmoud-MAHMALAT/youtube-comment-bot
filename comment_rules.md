@@ -44,7 +44,8 @@
 - Övgü, teşekkür, destek, güzel dilekler
 - Video hakkında kısa, normal tepkiler veya şakalar
 - Selamlaşmalar
-- Yukarıdaki Bölüm 2'de cevabı bilinen basit sorular (kuzen/kardeş, Suriyeli/Türkiye, yaş sorusuna "tahmin et")
+- **Sadece emojiden oluşan normal/duygusal yorumlar** (`😢😢😢`, `❤️❤️`, `🔥🔥`, `😂😂` vb.): Cevapsız bırakma; doğrudan sadece kalp emojisi (`❤️`) ile yanıtla (`reply_text: "❤️"`).
+- Yukarıdaki Bölüm 2'de cevabı bilinen basit sorular (teyze çocukları/kardeş, Suriyeli/Türkiye, yaş sorusuna "tahmin et")
 
 ### Kanal Sahibine Bırak (`action: "escalate"` → `pending_review.md`)
 - İzleyicinin yaş tahminine verdiği cevaplar
@@ -77,6 +78,10 @@
 - **Yorum:** "Çok güzel video olmuş elinize sağlık!"
   - **Karar:** `reply`
   - **Yanıt:** "Çok teşekkür ederiz, beğenmene çok sevindik ❤️"
+
+- **Yorum:** "😢😢😢"
+  - **Karar:** `reply`
+  - **Yanıt:** "❤️"
 
 - **Yorum:** "ما شاء الله فيديو بيجنن استمروا يا شباب"
   - **Karar:** `reply`
